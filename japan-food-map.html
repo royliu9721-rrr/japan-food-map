@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Japan Food Map — Ao & Miao Collection</title>
+<style>
+  :root {
+    --bg: #F5EFE6;
+    --bg2: #EDE5D8;
+    --card: #FFFCF8;
+    --card-hover: #FFF8F0;
+    --border: #DDD4C4;
+    --gold: #9A7040;
+    --gold-dim: #B89060;
+    --gold-light: #C8A96E;
+    --text: #28200E;
+    --muted: #7A7060;
+    --accent-red: #B04040;
+    --font-heading: 'Georgia', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+    --font-body: -apple-system, 'Helvetica Neue', 'Hiragino Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ──────── HERO ──────── */
+  .hero {
+    position: relative;
+    padding: 80px 40px 60px;
+    text-align: center;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 0%, rgba(154,112,64,0.08) 0%, transparent 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(154,112,64,0.04) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(154,112,64,0.04) 40px);
+    pointer-events: none;
+  }
+  .hero-kana {
+    font-size: 12px;
+    letter-spacing: 0.45em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    opacity: 0.9;
+  }
+  .hero h1 {
+    font-family: var(--font-heading);
+    font-size: clamp(28px, 5.5vw, 52px);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    line-height: 1.2;
+    margin-bottom: 10px;
+  }
+  .hero h1 em {
+    font-style: normal;
+    color: var(--gold);
+  }
+  .hero-desc {
+    max-width: 520px;
+    margin: 0 auto 10px;
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.7;
+    letter-spacing: 0.02em;
+  }
+  .hero-sub {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    opacity: 0.8;
+  }
+  .hero-line {
+    width: 48px;
+    height: 1px;
+    background: var(--gold);
+    margin: 24px auto 0;
+    opacity: 0.5;
+  }
+
+  /* ──────── CITY NAV ──────── */
+  .city-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(245,239,230,0.96);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .city-nav::-webkit-scrollbar { display: none; }
+  .city-tab {
+    flex-shrink: 0;
+    padding: 16px 28px;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+    font-family: var(--font-body);
+  }
+  .city-tab:hover { color: var(--text); }
+  .city-tab.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+  }
+  .city-tab .en {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    opacity: 0.6;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* ──────── MAIN ──────── */
+  .main { max-width: 1400px; margin: 0 auto; padding: 0 24px 80px; }
+
+  /* ──────── CITY SECTION ──────── */
+  .city-section { display: none; padding-top: 48px; }
+  .city-section.active { display: block; }
+
+  .city-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 12px 16px;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .city-header h2 {
+    font-family: var(--font-heading);
+    font-size: 36px;
+    font-weight: 400;
+    color: var(--text);
+    letter-spacing: 0.06em;
+  }
+  .city-header-en {
+    font-size: 13px;
+    color: var(--gold);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .city-desc {
+    width: 100%;
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+    line-height: 1.6;
+  }
+  .city-count {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* ──────── FILTER BAR ──────── */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 36px;
+  }
+  .filter-pill {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.18s;
+    font-family: var(--font-body);
+    white-space: nowrap;
+  }
+  .filter-pill:hover { border-color: var(--gold); color: var(--text); }
+  .filter-pill.active {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #FFFDF8;
+    font-weight: 600;
+  }
+
+  /* ──────── CARD GRID ──────── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+  }
+
+  /* ──────── CARD ──────── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    transition: all 0.22s;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--cat-color, transparent);
+    opacity: 0;
+    transition: opacity 0.22s;
+  }
+  .card:hover {
+    background: var(--card-hover);
+    border-color: #C8BCA8;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(100,80,40,0.12);
+  }
+  .card:hover::before { opacity: 1; }
+  .card.hidden { display: none; }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .card-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.35;
+    letter-spacing: 0.02em;
+  }
+  .card-name a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .card-name a:hover { color: var(--gold); }
+
+  .cat-badge {
+    flex-shrink: 0;
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .card-area {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  .card-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .meta-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .meta-icon {
+    width: 16px;
+    text-align: center;
+    flex-shrink: 0;
+    opacity: 0.7;
+    margin-top: 1px;
+  }
+  .meta-text { color: #7A7060; line-height: 1.4; }
+  .meta-rec { color: #3A2E18; opacity: 0.9; }
+
+  .map-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 14px;
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 0.15s;
+    opacity: 0.75;
+  }
+  .map-link:hover { opacity: 1; color: var(--gold); }
+  .map-link svg { width: 12px; height: 12px; }
+
+  /* ──────── CATEGORY COLORS (light theme) ──────── */
+  .cat-cafe    { background: #F0E8D8; color: #7A5830; --cat-color: #B08040; }
+  .cat-bakery  { background: #F5EAD0; color: #7A5020; --cat-color: #C08840; }
+  .cat-sushi   { background: #D8EAF2; color: #2A5878; --cat-color: #4880A8; }
+  .cat-yakitori{ background: #F5DCDA; color: #882820; --cat-color: #C04840; }
+  .cat-noodle  { background: #EDE8D4; color: #5A4818; --cat-color: #907838; }
+  .cat-meat    { background: #F2DADA; color: #7A2828; --cat-color: #B04040; }
+  .cat-western { background: #DAF0DA; color: #286028; --cat-color: #409040; }
+  .cat-curry   { background: #F5E8CC; color: #7A5010; --cat-color: #C08020; }
+  .cat-sweets  { background: #F5DAF0; color: #7A2870; --cat-color: #B060A8; }
+  .cat-bar     { background: #DCDAF5; color: #282878; --cat-color: #5050B0; }
+  .cat-washoku { background: #DAF2EE; color: #186058; --cat-color: #389890; }
+  .cat-ethnic  { background: #E8F0D4; color: #385818; --cat-color: #6A9030; }
+  .cat-spot    { background: #E8E4DC; color: #504840; --cat-color: #807868; }
+
+  /* ──────── FOOTER ──────── */
+  footer {
+    text-align: center;
+    padding: 48px 24px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    background: var(--bg2);
+  }
+  footer .footer-title {
+    font-family: var(--font-heading);
+    font-size: 15px;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+  }
+
+  @media (max-width: 640px) {
+    .hero { padding: 60px 24px 48px; }
+    .card-grid { grid-template-columns: 1fr; }
+    .city-tab { padding: 14px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-kana">Personal Curation · 日本美食地図</div>
+  <h1>Japan Food Map<br><em>Ao &amp; Miao Collection</em></h1>
+  <p class="hero-desc">
+    A personal guide to the places we've been meaning to try — cafés, sushi bars, bakeries, izakayas and hidden gems across Japan, curated city by city.
+    <br>私たちが気になっているお店をまとめた、旅のための美食地図。
+  </p>
+  <div class="hero-sub">Kyoto · Kanazawa · Toyama · Osaka · Kobe · and beyond</div>
+  <div class="hero-line"></div>
+</div>
+
+<!-- CITY NAV -->
+<nav class="city-nav" id="cityNav">
+  <button class="city-tab active" data-city="kyoto">京都<span class="en">Kyoto</span></button>
+  <button class="city-tab" data-city="kanazawa">金沢<span class="en">Kanazawa</span></button>
+  <button class="city-tab" data-city="toyama">富山<span class="en">Toyama</span></button>
+  <button class="city-tab" data-city="osaka">大阪<span class="en">Osaka</span></button>
+  <button class="city-tab" data-city="kobe">神戸<span class="en">Kobe</span></button>
+  <button class="city-tab" data-city="other">その他<span class="en">Others</span></button>
+</nav>
+
+<div class="main" id="mainContent"></div>
+
+<footer>
+  <div class="footer-title">Ao &amp; Miao Collection</div>
+  Sourced from Google Maps · Last updated 2026<br>
+  All 151 spots are personally saved — places we genuinely want to visit.<br>
+  全て実際に気になったお店・スポットです。
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════
+const CATS = {
+  cafe:     { label: '☕ カフェ/コーヒー', badge: 'cat-cafe' },
+  bakery:   { label: '🍞 パン/ベーカリー', badge: 'cat-bakery' },
+  sushi:    { label: '🍣 寿司/海鮮',        badge: 'cat-sushi' },
+  yakitori: { label: '🔥 焼き鳥/炭火',     badge: 'cat-yakitori' },
+  noodle:   { label: '🍜 麺類',             badge: 'cat-noodle' },
+  meat:     { label: '🥩 肉料理/焼肉',      badge: 'cat-meat' },
+  western:  { label: '🍝 洋食/イタリアン', badge: 'cat-western' },
+  curry:    { label: '🍛 カレー',           badge: 'cat-curry' },
+  sweets:   { label: '🍮 スイーツ',         badge: 'cat-sweets' },
+  bar:      { label: '🍶 居酒屋/バー',      badge: 'cat-bar' },
+  washoku:  { label: '🎋 和食',             badge: 'cat-washoku' },
+  ethnic:   { label: '🌍 エスニック',       badge: 'cat-ethnic' },
+  spot:     { label: '🗺 観光スポット',      badge: 'cat-spot' },
+};
+
+const CITIES = {
+  kyoto:    { name: '京都', en: 'Kyoto',
+    desc: 'The cultural heart of Japan — ancient temples, narrow machiya alleys, and an extraordinary café and dining scene. Home to the bulk of our wishlist.' },
+  kanazawa: { name: '金沢', en: 'Kanazawa',
+    desc: 'Often called "little Kyoto," Kanazawa blends samurai heritage with some of Japan\'s freshest seafood. The specialty coffee scene here punches well above its weight.' },
+  toyama:   { name: '富山', en: 'Toyama',
+    desc: 'Backed by the dramatic Tateyama range and opening onto Toyama Bay, this underrated city is a haven for white shrimp, firefly squid, and excellent artisan bakeries.' },
+  osaka:    { name: '大阪', en: 'Osaka',
+    desc: 'Japan\'s kitchen. A city that lives to eat — from standing ramen counters to cult-status cafés and some seriously good yakiniku.' },
+  kobe:     { name: '神戸', en: 'Kobe',
+    desc: 'Japan\'s original port city, shaped by centuries of foreign influence. The home of Kobe beef, excellent French dining, and a sophisticated specialty coffee culture.' },
+  other:    { name: 'その他', en: 'Others',
+    desc: 'A handful of special spots beyond our main cities — sacred shrines in Shimane, dramatic coastlines in Tottori, and the garden city of Takamatsu in Kagawa.' },
+};
+
+const places = [
+
+// ═══════════════════ KYOTO 京都 ═══════════════════
+
+// — カフェ/コーヒー —
+{ city:'kyoto', cat:'cafe', area:'', name:'WEEKENDERS COFFEE ROASTERY',
+  hours:'月・火・木〜日 7:30–18:00（水曜定休）', budget:'¥500〜900',
+  rec:'ポアオーバー専門。京都で最も有名なスペシャルティコーヒーロースター',
+  url:'https://www.google.com/maps/place/WEEKENDERS+COFFEE+ROASTERY/data=!4m2!3m1!1s0x6001099b103d31c5:0x3d2827ba84303bbe' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'WEEKENDERS COFFEE TOMINOKOJI',
+  hours:'月・火・木〜日 7:30–18:00（水曜定休）', budget:'¥500〜900',
+  rec:'富小路の路地裏。ドリップコーヒーのみ提供、朝一番がおすすめ',
+  url:'https://www.google.com/maps/place/WEEKENDERS+COFFEE+TOMINOKOJI/data=!4m2!3m1!1s0x60010891057353a3:0x15acc52fb3708b76' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'Elephant Factory Coffee',
+  hours:'月〜水・金〜日 13:00–翌1:00（木曜定休）', budget:'¥700〜950',
+  rec:'細い路地の地下、まるで隠れ家。シングルオリジン豆の丁寧なハンドドリップ。現金のみ',
+  url:'https://www.google.com/maps/place/Elephant+Factory+Coffee/data=!4m2!3m1!1s0x60010886e8f9d43d:0xb90f35cd44a7e93d' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'Blue Bottle Coffee — Kyoto Kiyamachi',
+  hours:'8:00–18:00', budget:'¥700〜1,000',
+  rec:'New Orleans Ice Coffee、築100年以上の町家改装店舗',
+  url:'https://www.google.com/maps/place/Blue+Bottle+Coffee+-+Kyoto+Kiyamachi+Cafe/data=!4m2!3m1!1s0x600109656a2f2a75:0xddf1ca03afbe2220' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'Goodman Roaster Kyoto',
+  hours:'11:00–19:00', budget:'¥700〜900',
+  rec:'自家焙煎のスペシャルティコーヒー。静かな雰囲気でゆっくり飲める',
+  url:'https://www.google.com/maps/place/Goodman+Roaster+Kyoto/data=!4m2!3m1!1s0x6001093cd2ed4f71:0xf8f25154e31537b' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'Okaffe Kyoto',
+  hours:'8:00–17:00', budget:'¥700〜1,200',
+  rec:'モーニングのオムレツトーストが人気。朝早めに行くのがおすすめ',
+  url:'https://www.google.com/maps/place/Okaffe+Kyoto/data=!4m2!3m1!1s0x600108977aace1f5:0x9e2caf04d986b137' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'Cafe Bibliotic Hello!',
+  hours:'11:30–24:00', budget:'¥800〜1,500',
+  rec:'本棚に囲まれたレトロモダンな空間。ランチセットも充実',
+  url:'https://www.google.com/maps/place/Cafe+Bibliotic+Hello!/data=!4m2!3m1!1s0x6001088d7580de49:0x8827d380296fd7c9' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'CLAMP COFFEE SARASA',
+  hours:'12:00–21:00（不定休）', budget:'¥700〜1,200',
+  rec:'元銭湯をリノベーションしたカフェ。タイル張りの浴場空間でコーヒーを',
+  url:'https://www.google.com/maps/place/CLAMP+COFFEE+SARASA/data=!4m2!3m1!1s0x600107d30fdc78d1:0x7d6d77538b8fdd36' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'Sanwa Coffee Works Kyoto',
+  hours:'10:00–18:00', budget:'¥700〜1,000',
+  rec:'スペシャルティコーヒー、こだわりの一杯',
+  url:'https://www.google.com/maps/place/Sanwa+Coffee+Works+Kyoto/data=!4m2!3m1!1s0x600109da0e6d6ba7:0xe53a34fd628fa034' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'BLUE BOOKS cafe Kyoto',
+  hours:'10:00–21:00', budget:'¥800〜1,500',
+  rec:'古書に囲まれたブックカフェ。コーヒー＆軽食あり',
+  url:'https://www.google.com/maps/place/BLUE+BOOKS+cafe+Kyoto/data=!4m2!3m1!1s0x600109cfcf580c07:0x1d54d3d46a7eaee5' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'Style Coffee',
+  hours:'10:00–18:00', budget:'¥600〜900',
+  rec:'スタンドコーヒー、気軽に立ち寄れるスペシャルティカフェ',
+  url:'https://www.google.com/maps/place/Style+Coffee/data=!4m2!3m1!1s0x60010931b1355fb5:0x7f68ab6d5c6d4744' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'Blend Kyoto',
+  hours:'11:00–19:00', budget:'¥700〜900',
+  rec:'コーヒー各種、落ち着いた空間',
+  url:'https://www.google.com/maps/place/Blend+Kyoto/data=!4m2!3m1!1s0x6001091f5d2613d9:0xbf3a4e968c17fc6e' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'here Kyoto',
+  hours:'10:00–18:00', budget:'¥700〜1,000',
+  rec:'コーヒーと焼き菓子。カウンター席が中心の小さなカフェ',
+  url:'https://www.google.com/maps/place/here+Kyoto/data=!4m2!3m1!1s0x600109f56b5f6daf:0x7723b766886e3d07' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'Gurtbase',
+  hours:'11:00–19:00', budget:'¥700〜1,000',
+  rec:'スペシャルティコーヒーとナチュラルワインのあるカフェ',
+  url:'https://www.google.com/maps/place/Gurtbase/data=!4m2!3m1!1s0x60010900571df4e1:0x13381f17ee7a1040' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'ACTUAL KYOTO',
+  hours:'11:00–18:00', budget:'¥700〜1,000',
+  rec:'コーヒーと焼き菓子のカフェ',
+  url:'https://www.google.com/maps/place/ACTUAL+KYOTO/data=!4m2!3m1!1s0x600107a7352bed37:0xade54f59f9daa87d' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'mixture coffee stand',
+  hours:'9:00–17:00', budget:'¥500〜800',
+  rec:'小さなコーヒースタンド、テイクアウトメイン',
+  url:'https://www.google.com/maps/place/mixture+coffee+stand+%E3%85%8E%C3%973/data=!4m2!3m1!1s0x600109d2f6c9fce9:0x6786f7fceae06133' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'Kurasu Ebisugawa',
+  hours:'10:00–18:00', budget:'¥700〜1,000',
+  rec:'オーストラリア発のスペシャルティコーヒーブランド。エスプレッソ系も充実',
+  url:'https://www.google.com/maps/place/Kurasu+Ebisugawa/data=!4m2!3m1!1s0x600109bdeb7a5b47:0x50c1420362ef9ec7' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'cafe kanade',
+  hours:'11:00–18:00', budget:'¥700〜1,200',
+  rec:'こだわりコーヒーと手作りスイーツ',
+  url:'https://www.google.com/maps/place/cafe+kanade/data=!4m2!3m1!1s0x600108883ad193c5:0x72f51942a15aab6c' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'Il caffè del giglio d\'oro',
+  hours:'10:00–18:00', budget:'¥700〜1,200',
+  rec:'イタリアンスタイルのコーヒー。エスプレッソが本格的',
+  url:'https://www.google.com/maps/place/Il+caff%C3%A8+del+giglio+d\'oro/data=!4m2!3m1!1s0x600108c3b4e535e1:0xd16e608fe669b90b' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'Nangoku Cafe',
+  hours:'11:00–21:00', budget:'¥700〜1,500',
+  rec:'南国テイストのカフェ。のんびりできる雰囲気',
+  url:'https://www.google.com/maps/place/Nangoku+Cafe/data=!4m2!3m1!1s0x6001090198af961d:0x2731dba47f4fb6d6' },
+
+{ city:'kyoto', cat:'cafe', area:'', name:'Sowgen Cafe',
+  hours:'11:00–18:00', budget:'¥700〜1,200',
+  rec:'コーヒーと自然食のカフェ',
+  url:'https://www.google.com/maps/place/Sowgen+Cafe/data=!4m2!3m1!1s0x600109ace1a6e87b:0x823754b9dc69b353' },
+
+{ city:'kyoto', cat:'cafe', area:'大原', name:'Cafe Roji-Usagi',
+  hours:'10:00–17:00', budget:'¥700〜1,200',
+  rec:'大原エリアの隠れ家カフェ。古民家の雰囲気',
+  url:'https://www.google.com/maps/place/Cafe+Roji-Usagi/data=!4m2!3m1!1s0x600108c0a5d440e5:0x74bd3c77b10da1b8' },
+
+{ city:'kyoto', cat:'cafe', area:'大原', name:'京都大原コーヒースタンド聖',
+  hours:'10:00–17:00（不定休）', budget:'¥500〜900',
+  rec:'大原の山間にある小さなコーヒースタンド。三千院観光のついでに',
+  url:'https://www.google.com/maps/place/%E4%BA%AC%E9%83%BD%E5%A4%A7%E5%8E%9F%E3%82%B3%E3%83%BC%E3%83%92%E3%83%BC%E3%82%B9%E3%82%BF%E3%83%B3%E3%83%89%E8%81%96/data=!4m2!3m1!1s0x6001a16bcdd0f711:0x904ca403204f7ca6' },
+
+{ city:'kyoto', cat:'cafe', area:'大原', name:'Ichiyosha Base Cafe',
+  hours:'10:00–17:00', budget:'¥700〜1,500',
+  rec:'大原エリアのカフェ、地元食材を使ったランチも',
+  url:'https://www.google.com/maps/place/Ichiyosha+Base+Cafe/data=!4m2!3m1!1s0x6001a12f219bd1a7:0x22e30d2c1d63b31f' },
+
+{ city:'kyoto', cat:'cafe', area:'大原', name:'KULM',
+  hours:'10:00–17:00', budget:'¥800〜1,500',
+  rec:'大原の自然の中のカフェ',
+  url:'https://www.google.com/maps/place/KULM/data=!4m2!3m1!1s0x6001a1cadb6bdc0d:0x7907ca8e6ed7aa26' },
+
+// — パン/ベーカリー —
+{ city:'kyoto', cat:'bakery', area:'', name:'Le Petit Mec Omake',
+  hours:'9:00–19:00（売り切れ次第閉店）', budget:'¥300〜700',
+  rec:'コッペパンが名物（他店舗と違うラインナップ）。ホットドッグ¥500、しそベーコンサンド¥360',
+  url:'https://www.google.com/maps/place/Le+Petit+Mec+Omake/data=!4m2!3m1!1s0x6001088316902091:0x9676b25a8370eca4' },
+
+{ city:'kyoto', cat:'bakery', area:'', name:'Paris Honpo',
+  hours:'9:00–18:00', budget:'¥200〜600',
+  rec:'あんぱん、食パン。地元に愛されるパン屋',
+  url:'https://www.google.com/maps/place/Paris+Honpo/data=!4m2!3m1!1s0x6001088550dbbf67:0xa447ae4d96915b98' },
+
+{ city:'kyoto', cat:'bakery', area:'', name:'Flip up!2',
+  hours:'8:00–18:00（売り切れ次第閉店）', budget:'¥300〜700',
+  rec:'パン・オ・ショコラ専門店的存在。朝一番に並ぶ価値あり',
+  url:'https://www.google.com/maps/place/Flip+up!2/data=!4m2!3m1!1s0x6001090073cd4735:0xfc03581c35d86822' },
+
+{ city:'kyoto', cat:'bakery', area:'', name:'Kacto',
+  hours:'8:00–17:00', budget:'¥300〜600',
+  rec:'食パンとクロワッサンが人気',
+  url:'https://www.google.com/maps/place/Kacto/data=!4m2!3m1!1s0x600109c6540859cd:0x2b5e66bbb4758d85' },
+
+{ city:'kyoto', cat:'bakery', area:'', name:'Pizzeria Brown Blossom',
+  hours:'11:30–14:30, 17:30–22:00', budget:'¥1,500〜2,500',
+  rec:'本格ナポリピッツァ、薪窯焼き',
+  url:'https://www.google.com/maps/place/Pizzeria+Brown+Blossom/data=!4m2!3m1!1s0x60010965f8cb67ab:0x30cd1aaad9fd5508' },
+
+// — 焼き鳥/炭火 —
+{ city:'kyoto', cat:'yakitori', area:'', name:'いぶし鳥 一香',
+  hours:'17:00–23:00', budget:'¥2,500〜4,000',
+  rec:'炭火焼鳥の名店。つくね、もも、コース料理も',
+  url:'https://www.google.com/maps/place/%E3%81%84%E3%81%B6%E3%81%97%E9%B3%A5+%E4%B8%80%E9%A6%99/data=!4m2!3m1!1s0x6001090023f35797:0xb00b1718c15a07b5' },
+
+{ city:'kyoto', cat:'yakitori', area:'', name:'京都焼き鳥木下',
+  hours:'17:00–23:00', budget:'¥3,000〜5,000',
+  rec:'京都産地鶏の炭火焼。おまかせコースがおすすめ',
+  url:'https://www.google.com/maps/place/%E4%BA%AC%E9%83%BD%E7%84%BC%E3%81%8D%E9%B3%A5%E6%9C%A8%E4%B8%8B/data=!4m2!3m1!1s0x600109bc1ab61239:0x97bf0d31f925da7c' },
+
+{ city:'kyoto', cat:'yakitori', area:'', name:'Sumiyaki Sousai Toriya Hitomi',
+  hours:'17:00–22:30', budget:'¥3,000〜5,000',
+  rec:'炭火焼き鳥と一品料理の創作居酒屋。鶏のたたきも絶品',
+  url:'https://www.google.com/maps/place/Sumiyaki+Sousai+Toriya+Hitomi/data=!4m2!3m1!1s0x600108ed9e848faf:0xf6f20370b59ab848' },
+
+{ city:'kyoto', cat:'yakitori', area:'', name:'Sumibi Torito',
+  hours:'17:00–23:00', budget:'¥2,500〜4,000',
+  rec:'もも、ねぎま、皮など各種串。ドリンクメニューも豊富',
+  url:'https://www.google.com/maps/place/Sumibi+Torito/data=!4m2!3m1!1s0x6001089a60d0a8b5:0xf996201a24ba0e5f' },
+
+{ city:'kyoto', cat:'yakitori', area:'', name:'Charcoal Grill Koteppan',
+  hours:'17:30–23:00', budget:'¥3,000〜5,000',
+  rec:'炭火グリル、野菜・肉・魚介を豪快に焼く。ワインとの相性◎',
+  url:'https://www.google.com/maps/place/Charcoal+Grill+Koteppan/data=!4m2!3m1!1s0x600109824e0f1067:0xfb782176d7fc82d1' },
+
+{ city:'kyoto', cat:'yakitori', area:'', name:'Sumibiyakitori Tsukitokage Honten',
+  hours:'17:00–23:00', budget:'¥2,500〜4,000',
+  rec:'本格炭火焼き鳥。月と影という名の通り、夜の雰囲気抜群',
+  url:'https://www.google.com/maps/place/Sumibiyakitori+Tsukitokage+Honten/data=!4m2!3m1!1s0x6001087d7a197927:0x7cbdb12e9b7d808a' },
+
+// — 和食 —
+{ city:'kyoto', cat:'washoku', area:'', name:'京のおにくやさん叶屋',
+  hours:'11:00–14:00, 17:00–21:00', budget:'¥2,000〜4,000',
+  rec:'京都産和牛の肉専門店。ローストビーフ丼が人気',
+  url:'https://www.google.com/maps/place/%E4%BA%AC%E3%81%AE%E3%81%8A%E3%81%AB%E3%81%8F%E3%82%84%E3%81%95%E3%82%93%E5%8F%B6%E5%B1%8B/data=!4m2!3m1!1s0x60010939bda15e83:0xd80da76a49b3a5b3' },
+
+{ city:'kyoto', cat:'washoku', area:'', name:'Sabanji',
+  hours:'11:30–14:00, 17:00–22:00', budget:'¥1,500〜3,000',
+  rec:'鯖（サバ）料理専門店。〆鯖、焼き鯖寿司が絶品',
+  url:'https://www.google.com/maps/place/Sabanji/data=!4m2!3m1!1s0x60010748722ca883:0x71b6bc30cdbaf938' },
+
+{ city:'kyoto', cat:'washoku', area:'', name:'Tonkatsu Wako Zest Oike',
+  hours:'11:00–15:00, 17:00–22:00', budget:'¥1,500〜2,500',
+  rec:'ロースかつ定食が看板メニュー。衣が薄くサクサク',
+  url:'https://www.google.com/maps/place/Tonkatsu+Wako+Zest+Oike/data=!4m2!3m1!1s0x6001088df69e64bb:0x43459b79eeca361d' },
+
+{ city:'kyoto', cat:'washoku', area:'', name:'Meshiya Ebisu',
+  hours:'17:00–23:00', budget:'¥2,000〜3,500',
+  rec:'魚介料理と日本酒。その日仕入れた鮮魚の刺身が自慢',
+  url:'https://www.google.com/maps/place/Meshiya+Ebisu/data=!4m2!3m1!1s0x600109b12f826f25:0x5f1b5df5cd9d0c72' },
+
+{ city:'kyoto', cat:'washoku', area:'', name:'Ebisugawa Enraku',
+  hours:'17:00–23:00', budget:'¥4,000〜8,000',
+  rec:'京料理ベースの創作和食。旬の食材を使ったコース',
+  url:'https://www.google.com/maps/place/Ebisugawa+Enraku/data=!4m2!3m1!1s0x6001088945d46ff7:0x485a935a61744bd2' },
+
+{ city:'kyoto', cat:'washoku', area:'', name:'Otafuku',
+  hours:'12:00–14:30, 17:30–22:00', budget:'¥1,000〜2,500',
+  rec:'おでん専門店。京風出汁のおでんは優しい味わい',
+  url:'https://www.google.com/maps/place/Otafuku/data=!4m2!3m1!1s0x60010860249808ef:0xf1669e0edd2ae6e8' },
+
+{ city:'kyoto', cat:'washoku', area:'', name:'Fumiya Nishiki',
+  hours:'17:00–22:00', budget:'¥2,500〜4,000',
+  rec:'錦市場そばの和食店',
+  url:'https://www.google.com/maps/place/Fumiya+Nishiki/data=!4m2!3m1!1s0x60010890c2acaa15:0x9570116b6b69650a' },
+
+{ city:'kyoto', cat:'washoku', area:'大原', name:'Shino Shoumon',
+  hours:'11:00–17:00（不定休）', budget:'¥1,500〜3,000',
+  rec:'大原エリアの和食、郷土料理',
+  url:'https://www.google.com/maps/place/Shino+Shoumon/data=!4m2!3m1!1s0x6001a12a6158ed0b:0xa5ba820a24c8a7d1' },
+
+// — 麺類 —
+{ city:'kyoto', cat:'noodle', area:'', name:'Menkui Kinya',
+  hours:'11:30–14:30, 17:30–21:30', budget:'¥900〜1,500',
+  rec:'ラーメン専門店。京都ならではの濃厚スープ',
+  url:'https://www.google.com/maps/place/Menkui+Kinya/data=!4m2!3m1!1s0x600108c061e6a163:0x1cfd530606a34b3d' },
+
+{ city:'kyoto', cat:'noodle', area:'大原', name:'カレーうどん まんぷく',
+  hours:'11:00–14:30', budget:'¥900〜1,500',
+  rec:'カレーうどんが看板。大原エリアのほっこりできるお店',
+  url:'https://www.google.com/maps/place/%E3%82%AB%E3%83%AC%E3%83%BC%E3%81%86%E3%81%A9%E3%82%93+%E3%81%BE%E3%82%93%E3%81%B7%E3%81%8F/data=!4m2!3m1!1s0x6001a7197d3ff40d:0x48ac854ddefca872' },
+
+// — 寿司 —
+{ city:'kyoto', cat:'sushi', area:'', name:'Matsu Sushi',
+  hours:'11:30–14:00, 17:00–22:00', budget:'¥3,000〜8,000',
+  rec:'おまかせ握り寿司',
+  url:'https://www.google.com/maps/place/Matsu+Sushi/data=!4m2!3m1!1s0x600625233ea103dd:0xbb8efa6166967f56' },
+
+// — 肉料理 —
+{ city:'kyoto', cat:'meat', area:'', name:'Wagyu Steak Hafuu Honten',
+  hours:'11:30–13:30, 17:30–21:30（水曜定休）', budget:'¥5,000〜15,000',
+  rec:'精肉卸直営の和牛ステーキ。ランチのビーフカツサンドも人気。ディナーコース¥15,540〜',
+  url:'https://www.google.com/maps/place/Wagyu+Steak+Hafuu+Honten/data=!4m2!3m1!1s0x600108891813ffff:0x8784afd67ff9b174' },
+
+{ city:'kyoto', cat:'meat', area:'', name:'Machiya Restaurant Charcoal Steak & Wine Sumibito Wine',
+  hours:'17:00–23:00', budget:'¥5,000〜10,000',
+  rec:'町家でいただく炭火ステーキ＆ナチュラルワイン',
+  url:'https://www.google.com/maps/place/Machiya+Restaurant+Charcoal+Steak+%26+Wine+Sumibito+Wine+Kyoto+Kawaramachi/data=!4m2!3m1!1s0x600108968f087a37:0x1462d8a771583e35' },
+
+{ city:'kyoto', cat:'meat', area:'', name:'Yakiniku Dining Kinoe',
+  hours:'17:00–23:00', budget:'¥4,000〜8,000',
+  rec:'黒毛和牛の焼肉。部位ごとの食べ比べができる',
+  url:'https://www.google.com/maps/place/Yakiniku+Dining+Kinoe/data=!4m2!3m1!1s0x6001088ee3ea5b5f:0x79c91f70ac94796' },
+
+// — 洋食/イタリアン/フレンチ —
+{ city:'kyoto', cat:'western', area:'', name:'Fortune Garden Kyoto',
+  hours:'11:30–22:00', budget:'¥3,000〜8,000',
+  rec:'明治時代の旧島津製作所をリノベ。フレンチ＆イタリアン、庭園が美しい',
+  url:'https://www.google.com/maps/place/Fortune+Garden+Kyoto/data=!4m2!3m1!1s0x6001088d75e52813:0xfa711b5fcec57e9c' },
+
+{ city:'kyoto', cat:'western', area:'', name:'LURRA°',
+  hours:'18:00–22:00（要予約）', budget:'¥15,000〜25,000',
+  rec:'スペイン人シェフによる現代欧州料理。世界的注目のオーナーシェフ。要事前予約',
+  url:'https://www.google.com/maps/place/LURRA%C2%B0/data=!4m2!3m1!1s0x60010919bfb2c889:0x6daadb36b6486be6' },
+
+{ city:'kyoto', cat:'western', area:'', name:'THE SODOH HIGASHIYAMA KYOTO',
+  hours:'11:30–22:00', budget:'¥4,000〜10,000',
+  rec:'竹中工務店旧邸宅をリノベ。東山の自然の中でイタリアン',
+  url:'https://www.google.com/maps/place/THE+SODOH+HIGASHIYAMA+KYOTO%EF%BD%9CRestaurant/data=!4m2!3m1!1s0x600108c55c03e275:0x6d6b2198cfdd9f47' },
+
+{ city:'kyoto', cat:'western', area:'', name:'French Dining Top of Kyoto',
+  hours:'11:30–15:00, 18:00–22:00', budget:'¥3,000〜8,000',
+  rec:'眺望抜群のフレンチダイニング。京都市内を一望',
+  url:'https://www.google.com/maps/place/French+Dining+Top+of+Kyoto/data=!4m2!3m1!1s0x600108a8070c7b49:0xc27f36598425a26' },
+
+{ city:'kyoto', cat:'western', area:'', name:'Trattoria Macedonia Yuki',
+  hours:'11:30–14:30, 17:30–22:00', budget:'¥2,000〜4,000',
+  rec:'手打ちパスタが名物のトラットリア。アットホームな雰囲気',
+  url:'https://www.google.com/maps/place/Trattoria+Macedonia+Yuki/data=!4m2!3m1!1s0x6001088c00d4c88f:0x47ca829d4c971cf8' },
+
+{ city:'kyoto', cat:'western', area:'', name:'Alloro Mio',
+  hours:'17:30–22:00', budget:'¥3,000〜5,500',
+  rec:'イタリアン。季節の食材を使ったコース料理',
+  url:'https://www.google.com/maps/place/Alloro+Mio/data=!4m2!3m1!1s0x60010982b4da23ef:0xf72de1270894e1d6' },
+
+{ city:'kyoto', cat:'western', area:'', name:'B STORE 1st Charcoal grilled pasta and Wine',
+  hours:'17:00–23:00', budget:'¥2,000〜4,000',
+  rec:'炭火で仕上げるパスタが看板。ナチュラルワインと合わせて',
+  url:'https://www.google.com/maps/place/B+STORE+1st+Charcoal+grilled+pasta+and+Wine/data=!4m2!3m1!1s0x600109ecdd7defcf:0x834fa4b675d64315' },
+
+{ city:'kyoto', cat:'western', area:'', name:'ヨロシクピッツァ',
+  hours:'18:00–23:00', budget:'¥2,000〜4,000',
+  rec:'ピッツァとナチュラルワインの店。予約困難な人気店',
+  url:'https://www.google.com/maps/place/%E3%83%A8%E3%83%AD%E3%82%B7%E3%82%AF%E3%83%94%E3%83%83%E3%83%84%E3%82%A1/data=!4m2!3m1!1s0x60010965c2a4a8b9:0x30baf04c6ffcdb11' },
+
+{ city:'kyoto', cat:'western', area:'', name:'Sentido',
+  hours:'17:30–22:30', budget:'¥3,000〜6,000',
+  rec:'スペイン料理とワイン。タパスが豊富',
+  url:'https://www.google.com/maps/place/Sentido/data=!4m2!3m1!1s0x600108859ce056db:0x3a8e3ef3dbb3cb39' },
+
+{ city:'kyoto', cat:'western', area:'', name:'Xativa',
+  hours:'17:30–22:30', budget:'¥3,000〜5,000',
+  rec:'スペイン・バレンシア料理。パエリアとナチュラルワイン',
+  url:'https://www.google.com/maps/place/Xativa/data=!4m2!3m1!1s0x6001088d474b18bf:0xeeea75f2a97875bd' },
+
+{ city:'kyoto', cat:'western', area:'', name:'Olu Burger Kyoto',
+  hours:'11:00–19:00（売り切れ次第閉店）', budget:'¥1,200〜2,000',
+  rec:'クラフトバーガー専門店。肉厚パティとこだわりバンズ',
+  url:'https://www.google.com/maps/place/Olu+Burger+Kyoto/data=!4m2!3m1!1s0x60010979b3854f45:0x755cbd7110cdde7a' },
+
+// — カレー —
+{ city:'kyoto', cat:'curry', area:'', name:'Curry-ya Hiroshi',
+  hours:'11:30–15:00, 17:30–21:00', budget:'¥1,200〜2,000',
+  rec:'スープカレー。具材たっぷり、辛さが選べる',
+  url:'https://www.google.com/maps/place/Curry-ya+Hiroshi/data=!4m2!3m1!1s0x60010796f39dec89:0xa682b0ba8a1aed87' },
+
+{ city:'kyoto', cat:'curry', area:'', name:'Oumiya Seiuemon',
+  hours:'11:30–15:00, 18:00–21:30', budget:'¥1,200〜2,000',
+  rec:'スープカレー（汤咖喱）。野菜と鶏肉のヘルシーな一品',
+  url:'https://www.google.com/maps/place/Oumiya+Seiuemon/data=!4m2!3m1!1s0x6001093fce5bd7dd:0xc07854cb965b309' },
+
+{ city:'kyoto', cat:'curry', area:'', name:'Taiyo Curry',
+  hours:'11:00–15:00, 17:00–21:00', budget:'¥900〜1,500',
+  rec:'スパイスカレー専門店。週替わりカレーが人気',
+  url:'https://www.google.com/maps/place/Taiyo+Curry/data=!4m2!3m1!1s0x6001064aa7f645eb:0x97313fb5fa373177' },
+
+{ city:'kyoto', cat:'curry', area:'', name:'DA.UCHI CURRY',
+  hours:'11:30–15:00', budget:'¥900〜1,500',
+  rec:'スパイスカレーの昼営業専門店',
+  url:'https://www.google.com/maps/place/DA.UCHI+CURRY/data=!4m2!3m1!1s0x60010942625f3915:0x972f6f01cf7f456' },
+
+{ city:'kyoto', cat:'curry', area:'', name:'La Curry',
+  hours:'11:30–15:00', budget:'¥1,000〜1,600',
+  rec:'欧風カレー。コクのある深いルー',
+  url:'https://www.google.com/maps/place/La+Curry/data=!4m2!3m1!1s0x600109c2e6c34305:0x33ef8bad5f311fb5' },
+
+// — スイーツ/デザート —
+{ city:'kyoto', cat:'sweets', area:'', name:'BABBI GELATERIA KYOTO',
+  hours:'11:00–20:00', budget:'¥500〜1,200',
+  rec:'イタリア・ファエンツァ発の高級ジェラート。バビィクリームとピスタチオがおすすめ',
+  url:'https://www.google.com/maps/place/BABBI+GELATERIA+KYOTO/data=!4m2!3m1!1s0x60010923e11d708d:0xe8061b453f0f3ecb' },
+
+{ city:'kyoto', cat:'sweets', area:'', name:'Nanaya Kyoto Sanjo Shop',
+  hours:'10:30–19:00', budget:'¥500〜1,500',
+  rec:'抹茶ジェラート専門店。濃度7（最強）が激推し。シングル¥450〜',
+  url:'https://www.google.com/maps/place/Nanaya+Kyoto+Sanjo+Shop/data=!4m2!3m1!1s0x60010891b301d237:0x2f8275083e7db260' },
+
+{ city:'kyoto', cat:'sweets', area:'', name:'Qu\'il Fait Bon Kyoto',
+  hours:'11:00–18:00', budget:'¥700〜1,800',
+  rec:'季節のフルーツタルトが絶品。イートインも可能',
+  url:'https://www.google.com/maps/place/Qu\'il+Fait+Bon+Kyoto/data=!4m2!3m1!1s0x6001088956e6034f:0x3c73a6f35f49b188' },
+
+{ city:'kyoto', cat:'sweets', area:'', name:'Salon de Royal KYOTO',
+  hours:'10:00–19:00', budget:'¥500〜1,500',
+  rec:'ベルギー系チョコレート・プラリネの専門店',
+  url:'https://www.google.com/maps/place/Salon+de+Royal+KYOTO/data=!4m2!3m1!1s0x60010892b447c7bd:0x129be69c2875fc7d' },
+
+{ city:'kyoto', cat:'sweets', area:'', name:'A Happy Pancake Kyoto',
+  hours:'10:00–19:00', budget:'¥1,000〜2,000',
+  rec:'ふわふわスフレパンケーキ。行列必至の人気店',
+  url:'https://www.google.com/maps/place/A+Happy+Pancake+Kyoto/data=!4m2!3m1!1s0x6001089158d0b1cd:0xf1c3296c6820c088' },
+
+{ city:'kyoto', cat:'sweets', area:'', name:'JUNGLE YOGURT',
+  hours:'11:00–18:00', budget:'¥600〜1,200',
+  rec:'フローズンヨーグルト専門店。トッピングが豊富',
+  url:'https://www.google.com/maps/place/JUNGLE+YOGURT/data=!4m2!3m1!1s0x600109954c5f2537:0x59ac20eab6a83d6b' },
+
+{ city:'kyoto', cat:'sweets', area:'宇治', name:'Nakamura Tokichi Byodo-in',
+  hours:'10:00–17:30', budget:'¥800〜2,000',
+  rec:'宇治の老舗、抹茶スイーツの本家。宇治ティラミス、茶そばも有名。平等院そば',
+  url:'https://www.google.com/maps/place/Nakamura+Tokichi+Byodo-in/data=!4m2!3m1!1s0x6001110b9c0d3a23:0x8b7c73e8b7595727' },
+
+// — 居酒屋/バー —
+{ city:'kyoto', cat:'bar', area:'', name:'VINAINO kyoto',
+  hours:'17:00–23:00', budget:'¥3,000〜6,000',
+  rec:'ナチュラルワイン専門バー。小皿料理と合わせて楽しむ',
+  url:'https://www.google.com/maps/place/VINAINO+kyoto/data=!4m2!3m1!1s0x600108944c3fffff:0x89a17c86c05b0c57' },
+
+{ city:'kyoto', cat:'bar', area:'', name:'Konoshima Beer',
+  hours:'17:00–23:00', budget:'¥2,000〜4,000',
+  rec:'クラフトビール専門バー。地元醸造所のビールが揃う',
+  url:'https://www.google.com/maps/place/Konoshima+Beer/data=!4m2!3m1!1s0x600109b8f111e5af:0xf876b6e644d03156' },
+
+{ city:'kyoto', cat:'bar', area:'', name:'STARDUST',
+  hours:'20:00–翌3:00', budget:'¥2,000〜4,000',
+  rec:'DJバー＆カクテルバー。夜遅くまで営業',
+  url:'https://www.google.com/maps/place/STARDUST/data=!4m2!3m1!1s0x6001a806eaffd793:0xecddaef432fbf698' },
+
+{ city:'kyoto', cat:'bar', area:'', name:'moku Kyoto',
+  hours:'18:00–24:00', budget:'¥2,500〜4,500',
+  rec:'ナチュラルワインと自然派の料理。隠れ家的な雰囲気',
+  url:'https://www.google.com/maps/place/moku+Kyoto/data=!4m2!3m1!1s0x60010976b5ce147d:0x49756b44f9ee1622' },
+
+{ city:'kyoto', cat:'bar', area:'', name:'Somebody',
+  hours:'18:00–24:00', budget:'¥2,000〜4,000',
+  rec:'日本酒とワインのバー。地酒が豊富',
+  url:'https://www.google.com/maps/place/Somebody/data=!4m2!3m1!1s0x600109e8b0c2098f:0x36c26001e668847a' },
+
+{ city:'kyoto', cat:'bar', area:'', name:'SOMA',
+  hours:'17:00–24:00', budget:'¥2,000〜4,000',
+  rec:'クラフトカクテル専門バー',
+  url:'https://www.google.com/maps/place/SOMA/data=!4m2!3m1!1s0x60010932b3b13867:0x734ff0daaafcd878' },
+
+{ city:'kyoto', cat:'bar', area:'', name:'Walder',
+  hours:'18:00–24:00', budget:'¥2,000〜4,000',
+  rec:'ウイスキーとクラフトビールのバー',
+  url:'https://www.google.com/maps/place/Walder/data=!4m2!3m1!1s0x6001089165d50cad:0x9df8b4dbd357cdda' },
+
+{ city:'kyoto', cat:'bar', area:'', name:'Salao',
+  hours:'18:00–24:00', budget:'¥2,500〜4,500',
+  rec:'ポルトガルワインとおつまみのナチュラルワインバー',
+  url:'https://www.google.com/maps/place/Salao/data=!4m2!3m1!1s0x6001088de739ab5f:0xf4d24fdb896c897a' },
+
+{ city:'kyoto', cat:'bar', area:'', name:'BEE\'S KNEES',
+  hours:'18:00–翌1:00', budget:'¥2,500〜5,000',
+  rec:'クラシックカクテルを得意とするバー',
+  url:'https://www.google.com/maps/place/BEE%E2%80%99S+KNEES/data=!4m2!3m1!1s0x6001089524468891:0xaebe20902be8c3a7' },
+
+{ city:'kyoto', cat:'bar', area:'', name:'Ponshuya SantokuRokumi',
+  hours:'12:00–22:00', budget:'¥1,500〜3,000',
+  rec:'京都地酒・日本酒バー。利き酒セットがお得',
+  url:'https://www.google.com/maps/place/Ponshuya+SantokuRokumi+Nishikikoji+Shinmachi/data=!4m2!3m1!1s0x600109003a005f4f:0xf77e50df26baaf21' },
+
+{ city:'kyoto', cat:'bar', area:'', name:'Hyssop',
+  hours:'18:00–24:00', budget:'¥2,500〜4,500',
+  rec:'ナチュラルワインと有機野菜料理のワインバー',
+  url:'https://www.google.com/maps/place/Hyssop/data=!4m2!3m1!1s0x600109018e251a3d:0xf33e178f30c420d1' },
+
+{ city:'kyoto', cat:'bar', area:'', name:'Eiji',
+  hours:'18:00–24:00', budget:'¥2,000〜4,000',
+  rec:'日本酒中心の居酒屋。肴も充実',
+  url:'https://www.google.com/maps/place/Eiji/data=!4m2!3m1!1s0x600108ec9153ffff:0x5c93a19561902ef8' },
+
+{ city:'kyoto', cat:'bar', area:'', name:'Sagan',
+  hours:'18:00–24:00', budget:'¥2,000〜3,500',
+  rec:'こだわりビールとおつまみ',
+  url:'https://www.google.com/maps/place/Sagan/data=!4m2!3m1!1s0x600108c651b96671:0x52fae586b27f333f' },
+
+{ city:'kyoto', cat:'bar', area:'', name:'La Madrague',
+  hours:'8:00–18:00', budget:'¥400〜1,000',
+  rec:'京都で伝説的なたまごサンド。朝から行列ができる老舗喫茶',
+  url:'https://www.google.com/maps/place/La+Madrague/data=!4m2!3m1!1s0x60010880de662a6f:0x4e7260570654b99b' },
+
+// — エスニック料理 —
+{ city:'kyoto', cat:'ethnic', area:'', name:'新疆料理ムカーム京都店',
+  hours:'11:30–14:30, 17:30–22:00', budget:'¥1,500〜3,000',
+  rec:'本格新疆ウイグル料理。羊肉串焼き、ラグメン（手打ち麺）が看板',
+  url:'https://www.google.com/maps/place/%E6%96%B0%E7%96%86%E6%96%99%E7%90%86%E3%83%A0%E3%82%AB%E3%83%BC%E3%83%A0%E4%BA%AC%E9%83%BD%E5%BA%97%7C+%E6%9C%A8%E5%8D%A1%E5%A7%86Muqam/data=!4m2!3m1!1s0x600109c449bdd465:0x7cc505e75b705e80' },
+
+{ city:'kyoto', cat:'ethnic', area:'', name:'アリタ雲南',
+  hours:'11:30–14:30, 17:30–22:00', budget:'¥1,500〜3,000',
+  rec:'中国雲南省料理。過橋米線（クロスブリッジヌードル）が名物',
+  url:'https://www.google.com/maps/place/%E3%82%A2%E3%83%AA%E3%82%BF%E9%9B%B2%E5%8D%97/data=!4m2!3m1!1s0x60010738bc5f320d:0xcf32da6a417cdbc8' },
+
+{ city:'kyoto', cat:'ethnic', area:'', name:'Tadka 1',
+  hours:'11:30–14:30, 17:30–22:00', budget:'¥1,200〜2,500',
+  rec:'本格インドカレー。スパイスの配合にこだわったナンが絶品',
+  url:'https://www.google.com/maps/place/Tadka+1/data=!4m2!3m1!1s0x6001088f51a1a511:0xe4f67157eae99cf4' },
+
+// — 観光スポット —
+{ city:'kyoto', cat:'spot', area:'大原', name:'Sanzen-in Temple',
+  hours:'9:00–17:00（季節により変動）', budget:'¥700（拝観料）',
+  rec:'大原の名刹。苔庭と紅葉が美しい。秋が特におすすめ',
+  url:'https://www.google.com/maps/place/Sanzen-in+Temple/data=!4m2!3m1!1s0x6001a0d6590baa13:0x532a08b9f00f2f34' },
+
+{ city:'kyoto', cat:'spot', area:'大原', name:'Jakkō-in Temple',
+  hours:'9:00–17:00', budget:'¥600（拝観料）',
+  rec:'平清盛の娘・建礼門院が晩年を過ごした尼寺。静謐な空間',
+  url:'https://www.google.com/maps/place/Jakk%C5%8D-in+Temple/data=!4m2!3m1!1s0x6001a6d1d12f79d5:0xe7ccd5037dd114a2' },
+
+{ city:'kyoto', cat:'spot', area:'', name:'Saihōji (Kokedera) Temple',
+  hours:'10:00–12:00（事前申込必須）', budget:'¥3,000（申込料込み）',
+  rec:'苔寺。120種以上の苔が境内を覆う。事前に往復はがきで申込が必要',
+  url:'https://www.google.com/maps/place/Saih%C5%8Dji+(Kokedera)+Temple/data=!4m2!3m1!1s0x60010731ac7b7533:0xaeecced5615bb0d5' },
+
+{ city:'kyoto', cat:'spot', area:'', name:'Daigo-ji Temple',
+  hours:'9:00–17:00', budget:'¥1,500（三宝院含む）',
+  rec:'醍醐の花見で有名。国宝・五重塔は京都最古の木造建築物',
+  url:'https://www.google.com/maps/place/Daigo-ji+Temple/data=!4m2!3m1!1s0x60010e0d9ddd76b9:0x90f274040b6cfb3a' },
+
+{ city:'kyoto', cat:'spot', area:'', name:'Rurikō-in Temple',
+  hours:'春・秋の特別公開のみ', budget:'¥2,000（拝観料）',
+  rec:'書院の窓に映る紅葉の「リフレクション」が幻想的。秋の特別公開は要チェック',
+  url:'https://www.google.com/maps/place/Rurik%C5%8D-in+Temple/data=!4m2!3m1!1s0x600109c2848b9b5d:0xc85f1b46624ab348' },
+
+// ═══════════════════ KANAZAWA 金沢 ═══════════════════
+
+// — カフェ/コーヒー —
+{ city:'kanazawa', cat:'cafe', area:'', name:'kakurezato coffee',
+  hours:'10:00–18:00', budget:'¥600〜900',
+  rec:'スペシャルティコーヒーの隠れ家カフェ',
+  url:'https://www.google.com/maps/place/kakurezato+coffee/data=!4m2!3m1!1s0x5ff835c22339d10d:0x50bc83bd59ad89c0' },
+
+{ city:'kanazawa', cat:'cafe', area:'', name:'angolo caffe',
+  hours:'10:00–19:00', budget:'¥600〜1,000',
+  rec:'イタリアンスタイルのカフェ。エスプレッソとカプチーノが本格的',
+  url:'https://www.google.com/maps/place/angolo+caffe/data=!4m2!3m1!1s0x5ff833225aa64af9:0x3b1a7361ec313cae' },
+
+{ city:'kanazawa', cat:'cafe', area:'', name:'Pessoa Coffee Roasters',
+  hours:'10:00–18:00', budget:'¥600〜900',
+  rec:'フェルナンド・ペソアからの命名。自家焙煎スペシャルティコーヒー',
+  url:'https://www.google.com/maps/place/Pessoa+Coffee+Roasters/data=!4m2!3m1!1s0x5ff835dabcbeb7f5:0x198f085ab381f7c2' },
+
+{ city:'kanazawa', cat:'cafe', area:'', name:'Bacca Coffee',
+  hours:'10:00–18:00', budget:'¥600〜900',
+  rec:'スペシャルティコーヒー専門店',
+  url:'https://www.google.com/maps/place/Bacca+Coffee/data=!4m2!3m1!1s0x5ff8336a32f015ef:0x59ed603e60c18fcf' },
+
+{ city:'kanazawa', cat:'cafe', area:'', name:'townsfolk coffee',
+  hours:'9:00–18:00', budget:'¥600〜900',
+  rec:'落ち着いた雰囲気のスタンドコーヒー',
+  url:'https://www.google.com/maps/place/townsfolk+coffee/data=!4m2!3m1!1s0x5ff8336fe1291997:0xc2b0ea74b2a4729d' },
+
+{ city:'kanazawa', cat:'cafe', area:'', name:'Higashide Coffee',
+  hours:'10:00–18:00（月曜定休）', budget:'¥600〜900',
+  rec:'東出珈琲店。金沢の老舗スペシャルティコーヒー店。ドリップが丁寧',
+  url:'https://www.google.com/maps/place/Higashide+Coffee/data=!4m2!3m1!1s0x5ff83370f7aec86b:0x416d4ec90fe3492' },
+
+{ city:'kanazawa', cat:'cafe', area:'', name:'Cafe Tamon',
+  hours:'10:00–18:00', budget:'¥700〜1,200',
+  rec:'兼六園そばの落ち着いたカフェ。和スイーツも充実',
+  url:'https://www.google.com/maps/place/Cafe+Tamon/data=!4m2!3m1!1s0x5ff8330b5328a9d9:0xae5a36a9ab91de28' },
+
+{ city:'kanazawa', cat:'cafe', area:'', name:'CUBBY HOLE',
+  hours:'11:00–19:00', budget:'¥700〜1,200',
+  rec:'小さな穴倉のようなカフェ。コーヒーと軽食',
+  url:'https://www.google.com/maps/place/CUBBY+HOLE/data=!4m2!3m1!1s0x5ff833f877b24323:0x8c442661b5076381' },
+
+{ city:'kanazawa', cat:'cafe', area:'', name:'HUM&Go Hashibacho',
+  hours:'9:00–18:00', budget:'¥700〜1,200',
+  rec:'金沢発のカフェブランド。スペシャルティコーヒーと軽食',
+  url:'https://www.google.com/maps/place/HUM%26Go+Hashibacho/data=!4m2!3m1!1s0x5ff83374129f7b75:0xc40591bd29d865f5' },
+
+{ city:'kanazawa', cat:'cafe', area:'', name:'HUM&Go',
+  hours:'9:00–18:00', budget:'¥700〜1,200',
+  rec:'金沢発のカフェ。モダンな内装とスペシャルティコーヒー',
+  url:'https://www.google.com/maps/place/HUM%26Go/data=!4m2!3m1!1s0x5ff8338020dcb4cd:0x82e45fc954a6fed7' },
+
+// — パン/ベーカリー —
+{ city:'kanazawa', cat:'bakery', area:'', name:'Hirami Pan',
+  hours:'7:30–18:00（売り切れ次第閉店）', budget:'¥200〜500',
+  rec:'地元民から愛される街のパン屋。コッペパンとアンパンが定番',
+  url:'https://www.google.com/maps/place/Hirami+Pan/data=!4m2!3m1!1s0x5ff8337c18167dd9:0x9e1d51ab3e4d124' },
+
+{ city:'kanazawa', cat:'bakery', area:'', name:'Boulangerie Parikana',
+  hours:'8:00–18:00', budget:'¥250〜600',
+  rec:'フランス風パン屋。バゲット、クロワッサンが本格的',
+  url:'https://www.google.com/maps/place/Boulangerie+Parikana/data=!4m2!3m1!1s0x5ff8335a45e9db41:0xe3166898fff0947d' },
+
+{ city:'kanazawa', cat:'bakery', area:'', name:'Pistrina EighSky',
+  hours:'9:00–17:00', budget:'¥300〜700',
+  rec:'こだわりの天然酵母パン専門店',
+  url:'https://www.google.com/maps/place/Pistrina+EighSky/data=!4m2!3m1!1s0x5ff833a504f42915:0xb9c17a8010a916fe' },
+
+// — スイーツ —
+{ city:'kanazawa', cat:'sweets', area:'', name:'Le Musée de H Kanazawa',
+  hours:'10:00–18:00', budget:'¥800〜2,000',
+  rec:'辻口博啓シェフの高級パティスリー。金箔を使ったチョコレートが名物',
+  url:'https://www.google.com/maps/place/Le+Mus%C3%A9e+de+H+Kanazawa/data=!4m2!3m1!1s0x5ff83386e0ffffff:0xc1bd8ba5fcca5603' },
+
+{ city:'kanazawa', cat:'sweets', area:'', name:'KUPPI',
+  hours:'11:00–18:00', budget:'¥600〜1,200',
+  rec:'金沢のスイーツカフェ',
+  url:'https://www.google.com/maps/place/KUPPI/data=!4m2!3m1!1s0x5ff8347c3c8cbbf3:0xc7c1d457ca999062' },
+
+// — 焼き鳥/炭火 —
+{ city:'kanazawa', cat:'yakitori', area:'', name:'炭火焼鶏Ryo 金沢駅前 別館',
+  hours:'17:00–23:00', budget:'¥2,500〜4,000',
+  rec:'炭火焼鶏の専門店。金沢駅前でアクセス良好',
+  url:'https://www.google.com/maps/place/%E7%82%AD%E7%81%AB%E7%84%BC%E9%B6%8FRyo+%E9%87%91%E6%B2%A2%E9%A7%85%E5%89%8D+%E5%88%A5%E9%A4%A8/data=!4m2!3m1!1s0x5ff8332d86776139:0x382b97a338f24e52' },
+
+{ city:'kanazawa', cat:'yakitori', area:'', name:'炭火焼 悠',
+  hours:'17:00–23:00', budget:'¥2,500〜4,000',
+  rec:'炭火焼きの居酒屋。旬の魚介と地鶏を豪快に焼く',
+  url:'https://www.google.com/maps/place/%E7%82%AD%E7%81%AB%E7%84%BC+%E6%82%A0/data=!4m2!3m1!1s0x5ff83369416c644f:0x7b8f883f3e12869' },
+
+{ city:'kanazawa', cat:'yakitori', area:'', name:'SASAMI 333',
+  hours:'17:00–23:00', budget:'¥2,000〜4,000',
+  rec:'ささみ料理と焼き鳥。金沢地鶏のさっぱりした味わい',
+  url:'https://www.google.com/maps/place/SASAMI+333/data=!4m2!3m1!1s0x5ff8336ac1f10a75:0x72208488d1822e66' },
+
+{ city:'kanazawa', cat:'yakitori', area:'', name:'金沢炉端 あっぱれ 金沢駅前店',
+  hours:'17:00–23:00', budget:'¥3,000〜5,000',
+  rec:'炉端焼き。海鮮・野菜・肉を自分で焼くスタイル。¥18歳以上',
+  url:'https://www.google.com/maps/place/%E9%87%91%E6%B2%A2%E7%82%89%E7%AB%AF+%E3%81%82%E3%81%A3%E3%81%B1%E3%82%8C+%E9%87%91%E6%B2%A2%E9%A7%85%E5%89%8D%E5%BA%97%E3%80%90U-18%E5%85%A5%E5%BA%97%E5%88%B6%E9%99%90%E3%81%82%E3%82%8A%E3%80%91/data=!4m2!3m1!1s0x5ff833006648c2f3:0xd2e6eec7699af7d3' },
+
+// — 寿司 —
+{ city:'kanazawa', cat:'sushi', area:'', name:'Morimori Sushi',
+  hours:'11:00–22:00（L.O. 21:30）', budget:'¥2,000〜4,000',
+  rec:'金沢を代表する回転寿司。能登前寿司が堪能できる。のどぐろ¥500、並ぶ覚悟で',
+  url:'https://www.google.com/maps/place/Morimori+Sushi/data=!4m2!3m1!1s0x5ff8335756508ea7:0x42db3d7630e8ef43' },
+
+{ city:'kanazawa', cat:'sushi', area:'', name:'Maimon Sushi Kanazawa Station',
+  hours:'11:00–22:00', budget:'¥2,000〜4,000',
+  rec:'金沢駅内の回転寿司。新鮮な日本海の魚が楽しめる',
+  url:'https://www.google.com/maps/place/Maimon+Sushi+Kanazawa+Station/data=!4m2!3m1!1s0x5ff8334203b065bd:0x69150e104655d3a0' },
+
+{ city:'kanazawa', cat:'sushi', area:'', name:'Itaru',
+  hours:'月〜土 17:30–23:30（日曜定休）', budget:'¥3,000〜5,000',
+  rec:'金沢の伝説的居酒屋。のどぐろ、地酒（純米のみ）、刺し盛が最高。要予約',
+  url:'https://www.google.com/maps/place/Itaru/data=!4m2!3m1!1s0x5ff833809f7eeff9:0xb257c9cf43b93ae5' },
+
+// — 和食/その他 —
+{ city:'kanazawa', cat:'washoku', area:'', name:'Noukabanzai Tonariya Nodoguro Rice Pot',
+  hours:'11:30–14:00, 18:00–22:00', budget:'¥2,500〜5,000',
+  rec:'のどぐろの土鍋ごはん専門店。金沢の高級魚・のどぐろをリーズナブルに',
+  url:'https://www.google.com/maps/place/Noukabanzai+Tonariya+Nodoguro+Rice+Pot+Specialty+Restaurant/data=!4m2!3m1!1s0x5ff8333fb396310b:0x72b632deece18fce' },
+
+{ city:'kanazawa', cat:'noodle', area:'', name:'Ramen Taiga',
+  hours:'11:00–21:00', budget:'¥800〜1,500',
+  rec:'金沢ラーメン。濃厚スープと太麺',
+  url:'https://www.google.com/maps/place/Ramen+Taiga/data=!4m2!3m1!1s0x5ff8336a8cc19e0b:0xe8662312897ada7' },
+
+{ city:'kanazawa', cat:'washoku', area:'', name:'Shokichi',
+  hours:'17:00–23:00', budget:'¥2,500〜4,500',
+  rec:'金沢の食材を活かした創作和食',
+  url:'https://www.google.com/maps/place/Shokichi/data=!4m2!3m1!1s0x5ff8336f6ce233e7:0x9b3a04da313e236b' },
+
+// ═══════════════════ TOYAMA 富山 ═══════════════════
+
+{ city:'toyama', cat:'bakery', area:'', name:'Pain D\'or',
+  hours:'8:00–18:00', budget:'¥250〜600',
+  rec:'富山の老舗パン屋。バゲット、クロワッサンが人気',
+  url:'https://www.google.com/maps/place/Pain+D\'or/data=!4m2!3m1!1s0x5ff7909b2a585cbd:0xeb3e4e474ab5ac86' },
+
+{ city:'toyama', cat:'bakery', area:'', name:'Bakery Neru!',
+  hours:'8:00–18:00（不定休）', budget:'¥250〜600',
+  rec:'富山の人気ベーカリー。食パン、惣菜パンが充実',
+  url:'https://www.google.com/maps/place/Bakery+Neru!/data=!4m2!3m1!1s0x6001090044de719d:0x4a51286383ab9b02' },
+
+{ city:'toyama', cat:'sushi', area:'', name:'Sushitama Toyama Station',
+  hours:'11:00–22:00', budget:'¥2,000〜4,000',
+  rec:'富山駅の回転寿司。白エビ、ホタルイカなど富山湾の幸を堪能',
+  url:'https://www.google.com/maps/place/Sushitama+toyama+station/data=!4m2!3m1!1s0x5ff7909c656aaaab:0xe8707bd17931df2f' },
+
+{ city:'toyama', cat:'cafe', area:'', name:'Murai Coffee',
+  hours:'10:00–18:00（月曜定休）', budget:'¥600〜900',
+  rec:'富山のスペシャルティコーヒー専門店',
+  url:'https://www.google.com/maps/place/Murai+Coffee/data=!4m2!3m1!1s0x5ff790f45c7ec0ad:0x3096356fc851f959' },
+
+{ city:'toyama', cat:'sweets', area:'', name:'grains de vanille',
+  hours:'10:00–18:00', budget:'¥700〜1,800',
+  rec:'フランス菓子専門店。焼き菓子、ショーケースのケーキが絶品',
+  url:'https://www.google.com/maps/place/grains+de+vanille/data=!4m2!3m1!1s0x60010888ab4d044f:0x250c567751c37f38' },
+
+{ city:'toyama', cat:'spot', area:'', name:'Iwasehama Beach',
+  hours:'終日開放', budget:'無料',
+  rec:'岩瀬浜海岸。富山湾越しに立山連峰を望む絶景スポット',
+  url:'https://www.google.com/maps/place/Iwasehama+Beach/data=!4m2!3m1!1s0x5ff799746e31e687:0xeaf97b0236d6e867' },
+
+// ═══════════════════ OSAKA 大阪 ═══════════════════
+
+{ city:'osaka', cat:'cafe', area:'', name:'CAFÉ KITSUNÉ ROASTERY',
+  hours:'10:00–21:00', budget:'¥700〜1,200',
+  rec:'パリ発ファッションブランドのカフェ。心斎橋の路面店。フレンチプレスコーヒーと焼き菓子',
+  url:'https://www.google.com/maps/place/CAFE%CC%81+KITSUNE%CC%81+ROASTERY/data=!4m2!3m1!1s0x35540782c6cb626f:0x4f0c669a038c14c' },
+
+{ city:'osaka', cat:'cafe', area:'', name:'The Kissa Fuji',
+  hours:'11:00–21:00', budget:'¥700〜1,200',
+  rec:'昭和レトロな雰囲気の純喫茶風カフェ。コーヒーと軽食',
+  url:'https://www.google.com/maps/place/The+Kissa+Fuji/data=!4m2!3m1!1s0x35540778bc335a69:0xcb362206903d775c' },
+
+{ city:'osaka', cat:'cafe', area:'', name:'Hekisuien',
+  hours:'11:00–19:00', budget:'¥700〜1,200',
+  rec:'碧水苑。落ち着いた和風カフェ',
+  url:'https://www.google.com/maps/place/Hekisuien/data=!4m2!3m1!1s0x35540624deb5c14f:0xbb46321b56212071' },
+
+{ city:'osaka', cat:'bar', area:'', name:'Honky Tonk',
+  hours:'19:00–翌2:00', budget:'¥2,500〜5,000',
+  rec:'大阪の老舗ライブバー。ジャズ・ブルースの演奏あり',
+  url:'https://www.google.com/maps/place/Honky+Tonk/data=!4m2!3m1!1s0x35540774570f83af:0xc23e99ecce8b734e' },
+
+{ city:'osaka', cat:'bar', area:'', name:'Gochikiki',
+  hours:'17:00–23:00', budget:'¥2,500〜4,500',
+  rec:'大阪の創作居酒屋。自然派ワインと地産地消の料理',
+  url:'https://www.google.com/maps/place/Gochikiki/data=!4m2!3m1!1s0x355406358a01e75d:0x10587f4a68d2c4c3' },
+
+{ city:'osaka', cat:'meat', area:'', name:'Yakiniku Nakamura Nishinomaru Branch',
+  hours:'17:00–23:00', budget:'¥4,000〜8,000',
+  rec:'黒毛和牛の焼肉店。大阪城そばのロケーション',
+  url:'https://www.google.com/maps/place/Yakiniku+Nakamura+Nishinomaru+Branch/data=!4m2!3m1!1s0x3553eb8f219c98cb:0x3daf38b4e724c65d' },
+
+{ city:'osaka', cat:'noodle', area:'', name:'Tsurumaru',
+  hours:'10:00–22:00', budget:'¥600〜1,200',
+  rec:'大阪うどんの名店。出汁の効いたうどんとカレーうどんが看板',
+  url:'https://www.google.com/maps/place/Tsurumaru/data=!4m2!3m1!1s0x3553eb9b4c753627:0x3dc13604a8fc245d' },
+
+{ city:'osaka', cat:'noodle', area:'', name:'Matsushita Seimenjo',
+  hours:'11:00–14:00（売り切れ次第閉店）', budget:'¥800〜1,200',
+  rec:'製麺所直営の中華そば。自家製麺のシンプルな醤油ラーメン',
+  url:'https://www.google.com/maps/place/Matsushita+Seimenjo/data=!4m2!3m1!1s0x3553ebbdca28b825:0xaa249fc40a3f87fb' },
+
+// ═══════════════════ KOBE 神戸 ═══════════════════
+
+{ city:'kobe', cat:'cafe', area:'三宮', name:'Voice of Coffee',
+  hours:'8:00–19:00', budget:'¥600〜900',
+  rec:'神戸を代表するスペシャルティコーヒー店。丁寧なドリップ抽出',
+  url:'https://www.google.com/maps/place/Voice+of+Coffee/data=!4m2!3m1!1s0x60008f03c7c27a9b:0xcfc4ce9d88132e28' },
+
+{ city:'kobe', cat:'cafe', area:'三宮', name:'stáin coffee',
+  hours:'9:00–18:00', budget:'¥600〜900',
+  rec:'アイルランド語で「歴史」の意。神戸の落ち着いたコーヒースタンド',
+  url:'https://www.google.com/maps/place/st%C3%A1in+coffee+(%E3%82%B9%E3%82%BF%E3%82%A4%E3%83%B3%E3%82%B3%E3%83%BC%E3%83%92%E3%83%BC)/data=!4m2!3m1!1s0x60008fb23290d343:0x65cc2163a95c950b' },
+
+{ city:'kobe', cat:'cafe', area:'三宮', name:'Koukiya',
+  hours:'9:00–18:00', budget:'¥700〜1,200',
+  rec:'神戸の喫茶店。コーヒーとスイーツのひととき',
+  url:'https://www.google.com/maps/place/Koukiya/data=!4m2!3m1!1s0x60008f037c211a99:0x6774726044b0bbf0' },
+
+{ city:'kobe', cat:'cafe', area:'三宮', name:'Alliance Graphique',
+  hours:'11:00–20:00', budget:'¥700〜1,500',
+  rec:'ギャラリー＆カフェ。アートとコーヒーが融合した空間',
+  url:'https://www.google.com/maps/place/Alliance+Graphique/data=!4m2!3m1!1s0x60008f02084f2ffd:0xa9dedfb8b602afef' },
+
+{ city:'kobe', cat:'sushi', area:'三宮', name:'Uo-bei Sannomiya',
+  hours:'11:00–23:00', budget:'¥1,500〜2,500',
+  rec:'立ち食い回転寿司。リーズナブルに本格寿司が楽しめる',
+  url:'https://www.google.com/maps/place/Uo-bei+Sannomiya+Kunoi-dori/data=!4m2!3m1!1s0x60008fe97bbc678f:0x261547f4dee4a681' },
+
+{ city:'kobe', cat:'sushi', area:'三宮', name:'鮨一',
+  hours:'11:30–14:00, 17:00–22:00', budget:'¥3,000〜8,000',
+  rec:'神戸三宮の本格握り寿司店',
+  url:'https://www.google.com/maps/place/%E9%AE%A8%E4%B8%80/data=!4m2!3m1!1s0x60008ff7048e51f5:0xb621eb407976ec4a' },
+
+{ city:'kobe', cat:'sushi', area:'三宮', name:'Uosei Sohonten',
+  hours:'11:00–22:00', budget:'¥2,000〜5,000',
+  rec:'魚清総本店。神戸の海鮮料理の老舗',
+  url:'https://www.google.com/maps/place/Uosei+Sohonten/data=!4m2!3m1!1s0x60008ee33f33772b:0xb13c9d5fa3337347' },
+
+{ city:'kobe', cat:'meat', area:'', name:'Ito Loin',
+  hours:'11:30–14:30, 17:30–21:30', budget:'¥8,000〜20,000',
+  rec:'神戸ビーフの名店。神戸牛のステーキ・しゃぶしゃぶ。神戸牛の本場で食べる価値あり',
+  url:'https://www.google.com/maps/place/Ito+Loin/data=!4m2!3m1!1s0x3553eb0073671d73:0xc7db77a1d9033c61' },
+
+{ city:'kobe', cat:'western', area:'', name:'La maison de graciani',
+  hours:'12:00–14:00, 18:00–21:00（要予約）', budget:'¥8,000〜20,000',
+  rec:'神戸フレンチの名店。本格フランス料理のコース、ワインのペアリングが◎',
+  url:'https://www.google.com/maps/place/La+maison+de+graciani/data=!4m2!3m1!1s0x60008ee012c2fd17:0xee92ab9cc88785ba' },
+
+{ city:'kobe', cat:'washoku', area:'', name:'Omezaya',
+  hours:'11:00–22:00', budget:'¥1,500〜3,000',
+  rec:'神戸の和食・海鮮',
+  url:'https://www.google.com/maps/place/Omezaya/data=!4m2!3m1!1s0x60008ff075150f69:0x74e5c83761fcb5e9' },
+
+{ city:'kobe', cat:'sushi', area:'', name:'Setonomatsurizushi Hyogomachi',
+  hours:'11:00–22:00', budget:'¥2,000〜4,000',
+  rec:'瀬戸の祭り寿司。兵庫町の海鮮居酒屋寿司店',
+  url:'https://www.google.com/maps/place/Setonomatsurizushi+Hyogomachi/data=!4m2!3m1!1s0x3553eb57b77497fb:0xbab04626daf8b50b' },
+
+{ city:'kobe', cat:'noodle', area:'', name:'Meriken-ya',
+  hours:'11:00–22:00', budget:'¥800〜1,500',
+  rec:'神戸・メリケンパークそば。ラーメン、麺料理の人気店',
+  url:'https://www.google.com/maps/place/Meriken-ya/data=!4m2!3m1!1s0x3553eb88b63d1a43:0x3b1791945ec93c14' },
+
+// ═══════════════════ その他 ═══════════════════
+
+{ city:'other', cat:'spot', area:'島根', name:'Izumo Taisha',
+  hours:'6:00–20:00（祈祷受付 8:30–16:30）', budget:'無料（祈祷¥5,000〜）',
+  rec:'縁結びの神様。全国から参拝者が訪れる。しめ縄が圧巻',
+  url:'https://www.google.com/maps/place/Izumo+Taisha/data=!4m2!3m1!1s0x35575c942a56193d:0x706a6aaefcba84ef' },
+
+{ city:'other', cat:'spot', area:'島根', name:'Inasa Beach',
+  hours:'終日', budget:'無料',
+  rec:'稲佐浜。出雲大社から徒歩約20分。神話の海岸、夕日が絶景',
+  url:'https://www.google.com/maps/place/Inasa+Beach/data=!4m2!3m1!1s0x35575c865ebd4133:0x6746cc333009b799' },
+
+{ city:'other', cat:'spot', area:'鳥取', name:'浦富海岸',
+  hours:'終日', budget:'無料',
+  rec:'山陰海岸国立公園。透明度の高い海と奇岩が続くリアス式海岸',
+  url:'https://www.google.com/maps/place/%E6%B5%A6%E5%AF%8C%E6%B5%B7%E5%B2%B8/data=!4m2!3m1!1s0x5ffe29d8aa147693:0xc48aafb6ab4f559b' },
+
+{ city:'other', cat:'spot', area:'香川', name:'Ritsurin Garden',
+  hours:'7:00–17:00（季節により変動）', budget:'¥410',
+  rec:'高松藩の大名庭園。ミシュラン2つ星。四季折々の景色が楽しめる',
+  url:'https://www.google.com/maps/place/Ritsurin+Garden/data=!4m2!3m1!1s0x3553ebba2012ce51:0xb8bf7d87424c4114' },
+
+{ city:'other', cat:'spot', area:'香川', name:'Shikoku Aquarium',
+  hours:'9:00–18:00', budget:'¥2,400（大人）',
+  rec:'2020年開業の新しい水族館。瀬戸内海の海洋生物が充実。ジンベエザメも',
+  url:'https://www.google.com/maps/place/Shikoku+Aquarium/data=!4m2!3m1!1s0x3553d94e09a53cdf:0xea3a8fd4ee6a8ac9' },
+
+];
+
+// ═══════════════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════════════
+
+function buildFilterBar(cityId) {
+  const cityPlaces = places.filter(p => p.city === cityId);
+  const usedCats = [...new Set(cityPlaces.map(p => p.cat))];
+
+  const bar = document.createElement('div');
+  bar.className = 'filter-bar';
+  bar.dataset.city = cityId;
+
+  const allBtn = document.createElement('button');
+  allBtn.className = 'filter-pill active';
+  allBtn.textContent = '✦ すべて';
+  allBtn.dataset.cat = 'all';
+  bar.appendChild(allBtn);
+
+  const catOrder = ['cafe','bakery','sweets','sushi','yakitori','washoku','noodle','meat','western','curry','bar','ethnic','spot'];
+  catOrder.filter(c => usedCats.includes(c)).forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-pill';
+    btn.textContent = CATS[cat].label;
+    btn.dataset.cat = cat;
+    bar.appendChild(btn);
+  });
+
+  bar.addEventListener('click', e => {
+    const pill = e.target.closest('.filter-pill');
+    if (!pill) return;
+    bar.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+    pill.classList.add('active');
+    const cat = pill.dataset.cat;
+    document.querySelectorAll(`.card[data-city="${cityId}"]`).forEach(card => {
+      card.classList.toggle('hidden', cat !== 'all' && card.dataset.cat !== cat);
+    });
+  });
+
+  return bar;
+}
+
+function buildCard(p) {
+  const cat = CATS[p.cat];
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.dataset.city = p.city;
+  card.dataset.cat = p.cat;
+
+  card.innerHTML = `
+    <div class="card-top">
+      <div class="card-name">
+        <a href="${p.url}" target="_blank" rel="noopener">${p.name}</a>
+      </div>
+      <span class="cat-badge ${cat.badge}">${cat.label}</span>
+    </div>
+    ${p.area ? `<div class="card-area">📍 ${p.area}エリア</div>` : ''}
+    <div class="card-meta">
+      <div class="meta-row">
+        <span class="meta-icon">🕐</span>
+        <span class="meta-text">${p.hours}</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-icon">💴</span>
+        <span class="meta-text">${p.budget}</span>
+      </div>
+      ${p.rec ? `<div class="meta-row">
+        <span class="meta-icon">★</span>
+        <span class="meta-text meta-rec">${p.rec}</span>
+      </div>` : ''}
+    </div>
+    <a class="map-link" href="${p.url}" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+        <circle cx="12" cy="10" r="3"/>
+      </svg>
+      Google Maps で開く
+    </a>
+  `;
+  return card;
+}
+
+function buildCitySection(cityId) {
+  const city = CITIES[cityId];
+  const cityPlaces = places.filter(p => p.city === cityId);
+
+  const section = document.createElement('div');
+  section.className = 'city-section';
+  section.id = `city-${cityId}`;
+
+  const header = document.createElement('div');
+  header.className = 'city-header';
+  header.innerHTML = `
+    <h2>${city.name}</h2>
+    <span class="city-header-en">${city.en}</span>
+    <span class="city-count">${cityPlaces.length} spots</span>
+    ${city.desc ? `<p class="city-desc">${city.desc}</p>` : ''}
+  `;
+  section.appendChild(header);
+  section.appendChild(buildFilterBar(cityId));
+
+  const grid = document.createElement('div');
+  grid.className = 'card-grid';
+  cityPlaces.forEach(p => grid.appendChild(buildCard(p)));
+  section.appendChild(grid);
+
+  return section;
+}
+
+function init() {
+  const main = document.getElementById('mainContent');
+  Object.keys(CITIES).forEach(cityId => {
+    main.appendChild(buildCitySection(cityId));
+  });
+
+  // activate first city
+  document.querySelector('.city-section').classList.add('active');
+
+  // city tab switching
+  document.getElementById('cityNav').addEventListener('click', e => {
+    const tab = e.target.closest('.city-tab');
+    if (!tab) return;
+    const city = tab.dataset.city;
+
+    document.querySelectorAll('.city-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+
+    document.querySelectorAll('.city-section').forEach(s => s.classList.remove('active'));
+    document.getElementById(`city-${city}`).classList.add('active');
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
+
+init();
+</script>
+</body>
+</html>
